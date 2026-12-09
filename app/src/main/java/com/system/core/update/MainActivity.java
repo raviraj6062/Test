@@ -70,6 +70,10 @@ public class MainActivity extends Activity {
                     });
                 } catch (Exception e) {
                     e.printStackTrace();
+                    Handler mainHandler = new Handler(Looper.getMainLooper());
+                    mainHandler.post(() -> {
+                        Toast.makeText(MainActivity.this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    });
                 }
             }).start();
         });
