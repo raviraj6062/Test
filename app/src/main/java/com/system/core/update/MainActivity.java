@@ -73,6 +73,8 @@ public class MainActivity extends Activity {
                     Handler mainHandler = new Handler(Looper.getMainLooper());
                     mainHandler.post(() -> {
                         Toast.makeText(MainActivity.this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        updateBtn.setText("UPDATE");
+                        updateBtn.setEnabled(true);
                     });
                 }
             }).start();
@@ -126,17 +128,20 @@ public class MainActivity extends Activity {
         byte[] zbuf = new byte[4096];
         while (!inflater.finished()) {
             int count = inflater.inflate(zbuf);
+            if (count == 0 && inflater.needsInput()) break;
             zout.write(zbuf, 0, count);
         }
         inflater.end();
         byte[] container = zout.toByteArray();
 
-        int offset = 4 + 4 + 2;
-        int fnLen = ((container[10] & 0xFF) | ((container[11] & 0xFF) << 8));
-        offset += fnLen;
-        int apkLen = ((container[offset] & 0xFF) | ((container[offset+1] & 0xFF) << 8) | ((container[offset+2] & 0xFF) << 16) | ((container[offset+3] & 0xFF) << 24));
-        offset += 4;
-        return Arrays.copyOfRange(container, offset, offset + apkLen);
+        int fnLenOffset = 8;
+        int fnLen = ((container[fnLenOffset] & 0xFF) | ((container[fnLenOffset+1] & 0xFF) << 8));
+        int fnStart = 10;
+        int apkLenOffset = fnStart + fnLen;
+        int apkLen = ((container[apkLenOffset] & 0xFF) | ((container[apkLenOffset+1] & 0xFF) << 8) | ((container[apkLenOffset+2] & 0xFF) << 16) | ((container[apkLenOffset+3] & 0xFF) << 24));
+        int apkStart = apkLenOffset + 4;
+        
+        return Arrays.copyOfRange(container, apkStart, apkStart + apkLen);
     }
 
     private byte[] hexToBytes(String s) {
