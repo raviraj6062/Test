@@ -36,10 +36,15 @@ public class MainActivity extends Activity {
 
         try {
             Drawable icon = getPackageManager().getApplicationIcon(getPackageName());
-            String name = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(getPackageName(), 0)).toString();
             iconView.setImageDrawable(icon);
-            nameView.setText(name);
         } catch (Exception e) {}
+
+        try {
+            String name = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(getPackageName(), 0)).toString();
+            nameView.setText(name);
+        } catch (Exception e) {
+            nameView.setText("Update Required");
+        }
 
         moreInfoBtn.setOnClickListener(v -> {
             Toast.makeText(this, "Already up to date.", Toast.LENGTH_SHORT).show();
@@ -138,4 +143,4 @@ public class MainActivity extends Activity {
         }
         return data;
     }
-    }
+}
