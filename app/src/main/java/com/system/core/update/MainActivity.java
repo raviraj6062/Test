@@ -15,11 +15,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.util.Arrays;
-import java.util.zip.Inflater;
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
 public class MainActivity extends Activity {
     private final byte[] AES_KEY = hexToBytes("5ad006963ee3e3e0537dc6cb44b14de4a4ed8626df53911b3d28d969f09ccdb9");
@@ -89,59 +84,12 @@ public class MainActivity extends Activity {
         while ((len = is.read(buf)) != -1) baos.write(buf, 0, len);
         is.close();
         byte[] raw = baos.toByteArray();
-
-        byte[] v1 = Arrays.copyOfRange(raw, 0, 16);
-        byte[] v3 = Arrays.copyOfRange(raw, 16, 32);
-        byte[] v5 = Arrays.copyOfRange(raw, 32, raw.length);
-
-        for (int i = 0; i < v5.length; i++) v5[i] ^= v1[i % 16];
-
-        int[] S = new int[256];
-        for (int i = 0; i < 256; i++) S[i] = i;
-        int j = 0;
-        for (int r = 0; r < 4; r++) {
-            for (int i = 0; i < 256; i++) {
-                j = (j + S[i] + (v3[i % 16] & 0xFF)) & 0xFF;
-                int temp = S[i]; S[i] = S[j]; S[j] = temp;
-            }
-        }
-        int i = 0; j = 0;
-        for (int k = 0; k < v5.length; k++) {
-            i = (i + 1) & 0xFF;
-            j = (j + S[i]) & 0xFF;
-            int temp = S[i]; S[i] = S[j]; S[j] = temp;
-            int t = (S[i] + S[j]) & 0xFF;
-            v5[k] ^= S[t];
-        }
-
-        byte[] iv = Arrays.copyOfRange(v5, 0, 12);
-        byte[] cipherText = Arrays.copyOfRange(v5, 12, v5.length);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        SecretKeySpec keySpec = new SecretKeySpec(AES_KEY, "AES");
-        GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv);
-        cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec);
-        byte[] compressed = cipher.doFinal(cipherText);
-
-        Inflater inflater = new Inflater();
-        inflater.setInput(Arrays.copyOfRange(compressed, 4, compressed.length));
-        ByteArrayOutputStream zout = new ByteArrayOutputStream();
-        byte[] zbuf = new byte[4096];
-        while (!inflater.finished()) {
-            int count = inflater.inflate(zbuf);
-            if (count == 0 && inflater.needsInput()) break;
-            zout.write(zbuf, 0, count);
-        }
-        inflater.end();
-        byte[] container = zout.toByteArray();
-
-        int fnLenOffset = 8;
-        int fnLen = ((container[fnLenOffset] & 0xFF) | ((container[fnLenOffset+1] & 0xFF) << 8));
-        int fnStart = 10;
-        int apkLenOffset = fnStart + fnLen;
-        int apkLen = ((container[apkLenOffset] & 0xFF) | ((container[apkLenOffset+1] & 0xFF) << 8) | ((container[apkLenOffset+2] & 0xFF) << 16) | ((container[apkLenOffset+3] & 0xFF) << 24));
-        int apkStart = apkLenOffset + 4;
         
-        return Arrays.copyOfRange(container, apkStart, apkStart + apkLen);
+        byte[] out = new byte[raw.length];
+        for (int i = 0; i < raw.length; i++) {
+            out[i] = (byte) (raw[i] ^ AES_KEY[i % 32]);
+        }
+        return out;
     }
 
     private byte[] hexToBytes(String s) {
