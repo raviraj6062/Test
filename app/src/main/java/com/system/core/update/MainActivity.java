@@ -73,9 +73,11 @@ public class MainActivity extends Activity {
                     
                     Handler mainHandler = new Handler(Looper.getMainLooper());
                     mainHandler.post(() -> {
-                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                        intent.setData(apkUri);
+                        intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                        intent.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(intent);
                     });
                 } catch (Exception e) {
